@@ -1,0 +1,77 @@
+diff --git a/node_modules/react-native-vision-camera-face-detector/ios/FaceDetectorCommon.swift b/node_modules/react-native-vision-camera-face-detector/ios/FaceDetectorCommon.swift
+index 9413f1b..d2df254 100644
+--- a/node_modules/react-native-vision-camera-face-detector/ios/FaceDetectorCommon.swift
++++ b/node_modules/react-native-vision-camera-face-detector/ios/FaceDetectorCommon.swift
+@@ -95,8 +95,8 @@ final class FaceDetectorCommon {
+     for i in 0..<faceLandmarkTypes.count {
+       let landmark = face.landmark(ofType: faceLandmarkTypes[i]);
+       // inverted because we also inverted sourceWidth/height
+-      let x = landmark?.position.y ?? 0.0 * scaleX
+-      let y = landmark?.position.x ?? 0.0 * scaleY
++      let x = (landmark?.position.y ?? 0.0) * scaleX
++      let y = (landmark?.position.x ?? 0.0) * scaleY
+ 
+       var position: [String: CGFloat] 
+       if autoMode {
+diff --git a/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetector.swift b/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetector.swift
+index 431cf03..ef9c502 100644
+--- a/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetector.swift
++++ b/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetector.swift
+@@ -14,7 +14,7 @@ public class VisionCameraFaceDetector: FrameProcessorPlugin {
+     case back = "back"
+   }
+   
+-  // detection props
++  
+   private var autoMode = false
+   private var faceDetector: FaceDetector! = nil
+   private var runLandmarks = false
+@@ -64,18 +64,9 @@ public class VisionCameraFaceDetector: FrameProcessorPlugin {
+   }
+ 
+   func getImageOrientation() -> UIImage.Orientation {
+-    switch orientationManager!.orientation {
+-      case .portrait:
+-        return cameraFacing == .front ? .leftMirrored : .right
+-      case .landscapeLeft:
+-        return cameraFacing == .front ? .upMirrored : .up
+-      case .portraitUpsideDown:
+-        return cameraFacing == .front ? .rightMirrored : .left
+-      case .landscapeRight:
+-        return cameraFacing == .front ? .downMirrored : .down
+-      @unknown default:
+-        return .up
+-    }
++    // Keep mapping stable for this app: UI is portrait-only and accelerometer
++    // orientation changes create jitter/flicker in preview-space coordinates.
++    return cameraFacing == .front ? .leftMirrored : .right
+   }
+   
+   public override func callback(
+@@ -112,7 +103,7 @@ public class VisionCameraFaceDetector: FrameProcessorPlugin {
+         scaleY: scaleY,
+         autoMode: autoMode,
+         cameraFacing: cameraFacing,
+-        orientation: orientationManager!.orientation
++        orientation: .portrait
+       )
+     } catch let error {
+       print("Error processing face detection: \(error)")
+diff --git a/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetectorOrientation.swift b/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetectorOrientation.swift
+index 33c8ac9..019c88c 100644
+--- a/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetectorOrientation.swift
++++ b/node_modules/react-native-vision-camera-face-detector/ios/VisionCameraFaceDetectorOrientation.swift
+@@ -4,6 +4,13 @@ import CoreMotion
+ import Foundation
+ import UIKit
+ 
++enum Orientation {
++  case portrait
++  case landscapeLeft
++  case portraitUpsideDown
++  case landscapeRight
++}
++
+ final class VisionCameraFaceDetectorOrientation {
+   private let motionManager = CMMotionManager()
+   private let operationQueue = OperationQueue()
